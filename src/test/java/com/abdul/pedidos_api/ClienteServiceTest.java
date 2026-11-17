@@ -3,7 +3,10 @@ package com.abdul.pedidos_api;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+
+import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -13,8 +16,11 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import com.abdul.pedidos_api.dto.ClienteRequestDTO;
 import com.abdul.pedidos_api.dto.ClienteResponseDTO;
+import com.abdul.pedidos_api.exception.ClienteConPedidosException;
+import com.abdul.pedidos_api.exception.ClienteInexistenteException;
 import com.abdul.pedidos_api.exception.EmailRepetidoException;
 import com.abdul.pedidos_api.model.Cliente;
+import com.abdul.pedidos_api.model.Pedido;
 import com.abdul.pedidos_api.repository.ClienteRepository;
 import com.abdul.pedidos_api.service.ClienteService;
 
@@ -64,4 +70,34 @@ public class ClienteServiceTest {
     assertEquals(1L, resultado.getId());
     assertEquals("Luis", resultado.getNombre());
 }
+
+    @Test
+    void buscarPorId_noExiste_lanzaExcepcion(){
+        when(rep.findById(99L)).thenReturn(Optional.empty());
+
+        assertThrows(ClienteInexistenteException.class, ()->service.buscarPorId(99L));
+    }
+
+    @Test 
+    void eliminar_clienteConPedidos_lanzaExcepcion(){
+        Cliente cliente = new Cliente();
+        cliente.setId(5L);
+        cliente.getPedidos().add(new Pedido());
+
+        when(rep.findById(5L)).thenReturn(Optional.of(cliente));
+
+        assertThrows(ClienteConPedidosException.class, ()->service.eliminar(5L));
+    }
+
+    @Test 
+    void eliminar_clienteSinPedidos_loBorra(){
+        Cliente cliente = new Cliente();
+        cliente.setId(7L);
+        
+        when(rep.findById(7L)).thenReturn(Optional.of(cliente));
+
+        service.eliminar(7L);
+
+        verify(rep).delete(cliente);
+    }
 }

@@ -7,4 +7,5 @@ import com.abdul.pedidos_api.model.Pedido;
 
 public interface ClienteRepository extends JpaRepository<Cliente, Long>{
     boolean existsByEmail(String email);
+    boolean existsById(Long id);
 }
